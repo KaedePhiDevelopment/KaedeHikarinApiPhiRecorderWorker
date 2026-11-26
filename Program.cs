@@ -18,6 +18,7 @@ builder.Services.AddSingleton<RenderEventPublisher>();
 builder.Services.AddSingleton<RenderJobState>();
 builder.Services.AddSingleton<ChartDownloader>();
 builder.Services.AddSingleton<ResourcePackExtractor>();
+builder.Services.AddSingleton<AvatarDownloader>();
 builder.Services.AddSingleton<ResultUploader>();
 builder.Services.AddSingleton<RenderJobProcessor>();
 

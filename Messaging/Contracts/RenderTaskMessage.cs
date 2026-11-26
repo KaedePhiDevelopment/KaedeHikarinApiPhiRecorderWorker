@@ -21,6 +21,8 @@ public sealed class RenderTaskMessage
 
     public string? ResourcePackPresignedUrl { get; set; }
 
+    public string? PlayerAvatarPresignedUrl { get; set; }
+
     public string OutputObjectKey { get; set; } = string.Empty;
 
     public RenderConfigContract Config { get; set; } = new();

@@ -14,6 +14,7 @@ public sealed class RenderJobProcessor
     private readonly RenderJobState _jobState;
     private readonly ChartDownloader _chartDownloader;
     private readonly ResourcePackExtractor _resourcePackExtractor;
+    private readonly AvatarDownloader _avatarDownloader;
     private readonly ResultUploader _resultUploader;
     private readonly ILogger<RenderJobProcessor> _logger;
 
@@ -25,6 +26,7 @@ public sealed class RenderJobProcessor
         RenderJobState jobState,
         ChartDownloader chartDownloader,
         ResourcePackExtractor resourcePackExtractor,
+        AvatarDownloader avatarDownloader,
         ResultUploader resultUploader,
         ILogger<RenderJobProcessor> logger)
     {
@@ -35,6 +37,7 @@ public sealed class RenderJobProcessor
         _jobState = jobState;
         _chartDownloader = chartDownloader;
         _resourcePackExtractor = resourcePackExtractor;
+        _avatarDownloader = avatarDownloader;
         _resultUploader = resultUploader;
         _logger = logger;
     }
@@ -64,8 +67,11 @@ public sealed class RenderJobProcessor
             var config = task.Config.ToPhiRenderConfig();
             // 本地路径只能由 Worker 自己决定：丢弃消息里的任何值，仅在有预签名URL时指向解压目录
             config.ResourcePackPath = null;
-            // 头像同样是本地路径，Worker 不接受消息里的值
-            config.PlayerAvatar = null;
+            // 头像同样是本地路径，Worker 不接受消息里的值；有预签名URL时下载后指向本地文件，否则留空使用缺省
+            config.PlayerAvatar = await _avatarDownloader.TryDownloadAsync(
+                task.PlayerAvatarPresignedUrl,
+                workDirectory,
+                linkedCts.Token);
             if (!string.IsNullOrWhiteSpace(task.ResourcePackPresignedUrl))
             {
                 config.ResourcePackPath = await _resourcePackExtractor.DownloadAndExtractAsync(
