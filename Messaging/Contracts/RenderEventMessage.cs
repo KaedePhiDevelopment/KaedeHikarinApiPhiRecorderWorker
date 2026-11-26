@@ -66,13 +66,15 @@ public sealed class RenderEventMessage
     public static RenderEventMessage Done(
         Guid jobId,
         string outputUrl,
-        DateTimeOffset? outputUrlExpiresAtUtc) =>
+        DateTimeOffset? outputUrlExpiresAtUtc,
+        ulong totalFrames = 0) =>
         new()
         {
             JobId = jobId,
             EventType = RenderEventType.Done,
             OutputUrl = outputUrl,
             OutputUrlExpiresAtUtc = outputUrlExpiresAtUtc,
+            TotalFrames = totalFrames,
         };
 
     public static RenderEventMessage Failed(Guid jobId, RenderFailReason reason, string error) =>

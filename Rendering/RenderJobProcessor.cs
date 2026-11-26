@@ -126,7 +126,11 @@ public sealed class RenderJobProcessor
                         task.OutputObjectKey,
                         stoppingToken);
                     await PublishFinalAsync(
-                        RenderEventMessage.Done(task.JobId, uploaded.PresignedUrl, uploaded.ExpiresAtUtc),
+                        RenderEventMessage.Done(
+                            task.JobId,
+                            uploaded.PresignedUrl,
+                            uploaded.ExpiresAtUtc,
+                            snapshot.TotalFrames),
                         stoppingToken);
                     break;
                 }
