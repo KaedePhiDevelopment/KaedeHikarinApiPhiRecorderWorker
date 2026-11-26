@@ -28,6 +28,11 @@ public sealed class RenderWorkerOptions
     public TimeSpan ProgressPublishInterval { get; set; } = TimeSpan.FromMilliseconds(500);
 
     public TimeSpan OutputUrlLifetime { get; set; } = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// 临时目录残留清理间隔。
+    /// </summary>
+    public TimeSpan TempCleanupInterval { get; set; } = TimeSpan.FromMinutes(30);
 }
 
 public sealed class S3Options

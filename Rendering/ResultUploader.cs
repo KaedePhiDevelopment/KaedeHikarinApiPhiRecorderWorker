@@ -50,19 +50,21 @@ public sealed class ResultUploader
         };
 
         using var client = new AmazonS3Client(credentials, sdkConfig);
+        // 由本方法持有并释放文件流：SDK 在请求前失败时不会关闭它，会让工作目录无法删除
+        await using var content = new FileStream(
+            localFilePath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            65536,
+            FileOptions.Asynchronous | FileOptions.SequentialScan);
         var request = new PutObjectRequest
         {
             BucketName = _s3Options.BucketName,
             Key = objectKey,
-            InputStream = new FileStream(
-                localFilePath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.Read,
-                65536,
-                FileOptions.Asynchronous | FileOptions.SequentialScan),
+            InputStream = content,
             ContentType = "video/mp4",
-            AutoCloseStream = true,
+            AutoCloseStream = false,
             // R2/MinIO 等兼容存储不支持 STREAMING-AWS4-HMAC-SHA256-PAYLOAD-TRAILER
             // 签名（AWSSDK v4 默认行为），禁用分块编码；HTTPS 端点（R2）另关闭负载签名。
             UseChunkEncoding = false,

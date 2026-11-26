@@ -13,6 +13,7 @@ public sealed class RenderJobProcessor
     private readonly RenderEventPublisher _publisher;
     private readonly RenderJobState _jobState;
     private readonly ChartDownloader _chartDownloader;
+    private readonly ResourcePackExtractor _resourcePackExtractor;
     private readonly ResultUploader _resultUploader;
     private readonly ILogger<RenderJobProcessor> _logger;
 
@@ -23,6 +24,7 @@ public sealed class RenderJobProcessor
         RenderEventPublisher publisher,
         RenderJobState jobState,
         ChartDownloader chartDownloader,
+        ResourcePackExtractor resourcePackExtractor,
         ResultUploader resultUploader,
         ILogger<RenderJobProcessor> logger)
     {
@@ -32,6 +34,7 @@ public sealed class RenderJobProcessor
         _publisher = publisher;
         _jobState = jobState;
         _chartDownloader = chartDownloader;
+        _resourcePackExtractor = resourcePackExtractor;
         _resultUploader = resultUploader;
         _logger = logger;
     }
@@ -59,6 +62,17 @@ public sealed class RenderJobProcessor
             var outputPath = Path.Combine(workDirectory, "output.mp4");
 
             var config = task.Config.ToPhiRenderConfig();
+            // 本地路径只能由 Worker 自己决定：丢弃消息里的任何值，仅在有预签名URL时指向解压目录
+            config.ResourcePackPath = null;
+            // 头像同样是本地路径，Worker 不接受消息里的值
+            config.PlayerAvatar = null;
+            if (!string.IsNullOrWhiteSpace(task.ResourcePackPresignedUrl))
+            {
+                config.ResourcePackPath = await _resourcePackExtractor.DownloadAndExtractAsync(
+                    task.ResourcePackPresignedUrl,
+                    workDirectory,
+                    linkedCts.Token);
+            }
             config.Validate();
 
             using var job = _renderer.SubmitRender(
@@ -191,14 +205,42 @@ public sealed class RenderJobProcessor
             _jobState.EndJob(task.JobId);
             if (workDirectory is not null)
             {
-                try
+                await DeleteWorkDirectoryAsync(workDirectory);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 删除任务工作目录。渲染子进程或上传流刚释放时文件可能仍被占用，重试几次；
+    /// 仍失败的残留由 <see cref="TempDirectoryJanitor"/> 定期清理。
+    /// </summary>
+    private async Task DeleteWorkDirectoryAsync(string workDirectory)
+    {
+        const int attempts = 5;
+        for (var attempt = 1; attempt <= attempts; attempt++)
+        {
+            try
+            {
+                if (Directory.Exists(workDirectory))
                 {
                     Directory.Delete(workDirectory, recursive: true);
                 }
-                catch (Exception exception)
-                {
-                    _logger.LogWarning(exception, "failed to clean up work directory {Path}", workDirectory);
-                }
+
+                return;
+            }
+            catch (Exception exception) when (attempt < attempts)
+            {
+                _logger.LogDebug(
+                    exception,
+                    "work directory {Path} still busy, retry {Attempt}/{Attempts}",
+                    workDirectory,
+                    attempt,
+                    attempts);
+                await Task.Delay(TimeSpan.FromMilliseconds(200 * attempt));
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "failed to clean up work directory {Path}", workDirectory);
             }
         }
     }

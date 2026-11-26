@@ -19,6 +19,8 @@ public sealed class RenderTaskMessage
 
     public string ChartPresignedUrl { get; set; } = string.Empty;
 
+    public string? ResourcePackPresignedUrl { get; set; }
+
     public string OutputObjectKey { get; set; } = string.Empty;
 
     public RenderConfigContract Config { get; set; } = new();

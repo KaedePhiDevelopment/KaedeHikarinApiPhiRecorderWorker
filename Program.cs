@@ -17,6 +17,7 @@ builder.Services.AddSingleton<RabbitMqClientFactory>();
 builder.Services.AddSingleton<RenderEventPublisher>();
 builder.Services.AddSingleton<RenderJobState>();
 builder.Services.AddSingleton<ChartDownloader>();
+builder.Services.AddSingleton<ResourcePackExtractor>();
 builder.Services.AddSingleton<ResultUploader>();
 builder.Services.AddSingleton<RenderJobProcessor>();
 
@@ -26,6 +27,7 @@ builder.Services.AddHttpClient("chart", client =>
 });
 
 builder.Services.AddHostedService<Worker>();
+builder.Services.AddHostedService<TempDirectoryJanitor>();
 builder.Services.AddHostedService<RenderTaskConsumer>();
 builder.Services.AddHostedService<ControlConsumer>();
 
