@@ -78,7 +78,7 @@ public sealed class ResultUploader
         _logger.LogInformation("render output uploaded to {Bucket}/{Key}", _s3Options.BucketName, objectKey);
 
         var expiresAt = DateTime.UtcNow.Add(_workerOptions.OutputUrlLifetime);
-        var presignedUrl = client.GetPreSignedURL(
+        var presignedUrl = await client.GetPreSignedURLAsync(
             new GetPreSignedUrlRequest
             {
                 BucketName = _s3Options.BucketName,
