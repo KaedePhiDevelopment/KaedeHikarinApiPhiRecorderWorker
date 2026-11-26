@@ -62,9 +62,11 @@ public sealed class RenderJobProcessor
                 task.ChartPresignedUrl,
                 workDirectory,
                 linkedCts.Token);
-            var outputPath = Path.Combine(workDirectory, "output.mp4");
-
             var config = task.Config.ToPhiRenderConfig();
+            // 容器格式由原生库根据 Hires 决定，文件后缀、对象键和 Content-Type 都要跟随
+            var outputFormat = RenderOutputFormat.For(config.Hires);
+            var outputPath = Path.Combine(workDirectory, "output" + outputFormat.Extension);
+            var outputObjectKey = outputFormat.ApplyExtension(task.OutputObjectKey);
             // 本地路径只能由 Worker 自己决定：丢弃消息里的任何值，仅在有预签名URL时指向解压目录
             config.ResourcePackPath = null;
             // 头像同样是本地路径，Worker 不接受消息里的值；有预签名URL时下载后指向本地文件，否则留空使用缺省
@@ -143,7 +145,8 @@ public sealed class RenderJobProcessor
                 {
                     var uploaded = await _resultUploader.UploadAsync(
                         outputPath,
-                        task.OutputObjectKey,
+                        outputObjectKey,
+                        outputFormat.ContentType,
                         stoppingToken);
                     await PublishFinalAsync(
                         RenderEventMessage.Done(
